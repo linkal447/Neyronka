@@ -1,60 +1,64 @@
-from flask import Flask, request, jsonify
-import tensorflow as tf
-import pickle
-from tensorflow.keras.preprocessing.sequence import pad_sequences
+// Уровни скобок.cpp : This file contains the 'main' function. Program execution begins and ends there.
+//
 
+#include <iostream>
+#include <fstream>
 
-app = Flask(__name__)
+char GetConvertChar(char ch, int Level)
+{
+	if (ch == '(')
+		switch (Level % 3)
+		{
+		case 0: return '(';
+		case 1: return '[';
+		case 2: return '{';
+		}
+	else if(ch== ')')
+		switch (Level % 3)
+		{
+		case 0: return ')';
+		case 1: return ']';
+		case 2: return '}';
+		}
 
+	return ch;
+}
 
-model = tf.keras.models.load_model(
-    "genre_model.keras"
-)
+int main(int argc, char* argv[])
+{
+	if (argc != 3)
+	{
+		std::cout << "error";
+		return 1;
+	}
 
+	std::ifstream in(argv[1]);
+	if (!in) {
+		std::cout << "Не удалось открыть файл\n";
+		return 2;
+	}
 
-with open("tokenizer.pkl","rb") as f:
-    tokenizer = pickle.load(f)
+	std::ofstream out(argv[2]);
+	if (!in) {
+		std::cout << "Не удалось открыть файл\n";
+		return 3;
+	}
 
+	int Level = 0;
+	char ch;
+	while (in.get(ch)) {
+		if (ch == '(')
+		{
+			ch = GetConvertChar(ch,Level);
+			Level++;
+		}
+		else if (ch == ')')
+		{
+			Level--;
+			ch = GetConvertChar(ch, Level);
+		}
+		out << ch;
+	}
 
-with open("encoder.pkl","rb") as f:
-    encoder = pickle.load(f)
-
-
-
-@app.route("/predict", methods=["POST"])
-def predict():
-
-    data = request.json
-
-    text = data["text"]
-
-
-    seq = tokenizer.texts_to_sequences([text])
-
-    padded = pad_sequences(
-        seq,
-        maxlen=20
-    )
-
-
-    prediction = model.predict(padded)
-
-
-    index = prediction.argmax()
-
-
-    genre = encoder.inverse_transform(
-        [index]
-    )[0]
-
-
-    return jsonify({
-        "genre": genre
-    })
-
-
-
-app.run(
-    host="0.0.0.0",
-    port=5000
-)
+	return 0;
+}
