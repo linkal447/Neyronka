@@ -1,0 +1,89 @@
+// teylor.cpp : This file contains the 'main' function. Program execution begins and ends there.
+//
+
+#include <iostream>
+#include <cstdlib>
+#include <iomanip>
+
+int fact(int n)
+{
+	int f = 1;
+	for (int i = 1; i <= n; i++)
+		f = f * i;
+
+	return f;
+}
+
+double Pow(double x, int n)
+{
+	if (n == 0)
+		return 1;
+
+	double p = x;
+	for (int i = 1; i < n; i++)
+		p *= x;
+
+	return p;
+}
+
+double step(double x, int n)
+{
+	return (pow(-1, n) * fact(2 * n) * pow(x, n)) / ((1 - 2 * n) * pow(fact(n), 2) * pow(4, n));
+}
+
+double S(double x, double eps)
+{
+	double s = 0;
+	for(int n=0;;n++)
+	{
+		double st = step(x, n);
+		if (fabs(st) < eps)
+			return s;
+
+		s += st;
+	}
+
+	return 0;
+}
+
+int main()
+{
+	double x1;
+	double x2;
+	double dx;
+	double eps;
+	std::cin >> x1 >> x2 >> dx >> eps;
+
+	// Проверка согласованности интервала и шага
+	if((x2-x1)*eps<=0)
+	{
+		std::cout << "error";
+		return 2;
+	}
+
+	;
+
+	for (double x = x1; (x - x2) * eps <= 0; x += dx)
+	{
+		if(x<-1||x>1)
+		{
+			std::cout << x << "\t" << "NaN" << "\t" << "NaN" << std::endl;
+			continue;
+		}
+
+		double SX = S(x,eps);
+		std::cout << x << "\t";
+
+		auto old_flags = std::cout.flags();
+		auto old_prec = std::cout.precision();
+
+		std::cout.precision(16);
+		std::cout << std::fixed << SX << "\t" << (SX * SX - 1) << std::endl;
+
+		std::cout.flags(old_flags);
+		std::cout.precision(old_prec);
+	}
+
+
+	return 0;
+}
