@@ -1,0 +1,157 @@
+  #include <cstdlib>   // Для std::strtoll (перевод строки аргумента в число)
+#include <fstream>   // Для работы с файлами (std::ifstream, std::ofstream)
+#include <iomanip>   // Для выравнивания вывода по правому краю (std::setw)
+
+// Функция считает, сколько символов занимает целое число (включая знак '-')
+int numberWidth(int num) {
+    if (num == 0) {
+        return 1;
+    }
+    int width = 0;
+    long long n = num; // long long защищает от переполнения при -INT_MIN
+    if (n < 0) {
+        ++width; // Место под знак '-'
+        n = -n;
+    }
+    while (n > 0) {
+        n /= 10;
+        ++width;
+    }
+    return width;
+}
+
+// Заполняет массивы rowIdx и colIdx координатами внешней границы по часовой стрелке
+// и возвращает общее количество элементов на границе.
+int getBorderCoords(int rows, int cols, int* rowIdx, int* colIdx) {
+    int count = 0;
+
+    // 1. Верхняя строка: слева направо
+    for (int j = 0; j < cols; ++j) {
+        rowIdx[count] = 0;
+        colIdx[count] = j;
+        ++count;
+    }
+
+    // 2. Правый столбец: сверху вниз (без верхнего угла)
+    for (int i = 1; i < rows; ++i) {
+        rowIdx[count] = i;
+        colIdx[count] = cols - 1;
+        ++count;
+    }
+
+    // 3. Нижняя строка: справа налево (если строк больше одной)
+    if (rows > 1) {
+        for (int j = cols - 2; j >= 0; --j) {
+            rowIdx[count] = rows - 1;
+            colIdx[count] = j;
+            ++count;
+        }
+    }
+
+    // 4. Левый столбец: снизу вверх (если столбцов больше одного, без углов)
+    if (cols > 1) {
+        for (int i = rows - 2; i >= 1; --i) {
+            rowIdx[count] = i;
+            colIdx[count] = 0;
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+int main(int argc, char* argv[]) {
+    // Аргументы командной строки: сдвиг, входной файл, выходной файл
+    if (argc != 4) {
+        return 1;
+    }
+
+    long long shift = std::strtoll(argv[1], nullptr, 10);
+
+    std::ifstream in(argv[2]);
+    if (!in.is_open()) {
+        return 1;
+    }
+
+    // Читаем размеры матрицы (количество строк и столбцов через пробел)
+    int rows = 0;
+    int cols = 0;
+    if (!(in >> rows >> cols)  rows <= 0  cols <= 0) {
+        return 1;
+    }
+
+    // Выделяем память под матрицу (индекс элемента [i][j] = i * cols + j)
+    int* matrix = new int[rows * cols];
+    for (int i = 0; i < rows * cols; ++i) {
+        if (!(in >> matrix[i])) {
+            delete[] matrix;
+            return 1;
+        }
+    }
+    in.close();
+
+    // Вычисляем размер внешней границы (периметр)
+    int maxBorder = (rows == 1) ? cols : (cols == 1 ? rows : 2 * (rows + cols) - 4);
+    int* rowIdx = new int[maxBorder];
+    int* colIdx = new int[maxBorder];
+    int* oldValues = new int[maxBorder];
+
+    int len = getBorderCoords(rows, cols, rowIdx, colIdx);
+    // Нормализуем сдвиг (работает и для shift >= len, и для отрицательного сдвига)
+    int k = static_cast<int>(((shift % len) + len) % len);
+
+    // Сохраняем старые значения элементов границы
+    for (int i = 0; i < len; ++i) {
+        oldValues[i] = matrix[rowIdx[i] * cols + colIdx[i]];
+    }
+
+    // Записываем значения со сдвигом на k позиций по часовой стрелке
+    for (int i = 0; i < len; ++i) {
+        int newPos = (i + k) % len;
+        matrix[rowIdx[newPos] * cols + colIdx[newPos]] = oldValues[i];
+    }
+
+    // Вычисляем максимальную ширину каждого столбца для выравнивания по правому краю
+    int* colWidth = new int[cols];
+    for (int j = 0; j < cols; ++j) {
+        colWidth[j] = 1;
+        for (int i = 0; i < rows; ++i) {
+            int w = numberWidth(matrix[i * cols + j]);
+            if (w > colWidth[j]) {
+                colWidth[j] = w;
+            }
+        }
+    }
+
+    std::ofstream out(argv[3]);
+    if (!out.is_open()) {
+        delete[] matrix;
+        delete[] rowIdx;
+        delete[] colIdx;
+        delete[] oldValues;
+        delete[] colWidth;
+        return 1;
+    }
+
+    // Выводим размеры матрицы в первую строку
+    out << rows << " " << cols << "\n";
+    // Выводим элементы матрицы по строкам с выравниванием по правому краю
+    for (int i = 0; i < rows; ++i) {
+        for (int j = 0; j < cols; ++j) {
+            if (j > 0) {
+                out << " ";
+            }
+            out << std::setw(colWidth[j]) << matrix[i * cols + j];
+        }
+        out << "\n";
+    }
+
+    // Освобождаем всю выделенную память
+    delete[] matrix;
+    delete[] rowIdx;
+    delete[] colIdx;
+    delete[] oldValues;
+    delete[] colWidth;
+
+    return 0;
+}
