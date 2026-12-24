@@ -1,0 +1,40 @@
+#include <cstdlib>   // Для std::atoi (перевод строки в int)
+#include <iostream>  // Для std::cout
+
+int main(int argc, char* argv[]) {
+    if (argc != 4) {
+        return 1;
+    }
+
+    int a = std::atoi(argv[1]);      // Делимое
+    int b = std::atoi(argv[2]);      // Делитель
+    int digits = std::atoi(argv[3]); // Количество знаков после запятой
+
+    if (b == 0  digits < 0) {
+        return 1;
+    }
+
+    // Если числа разных знаков и делимое не 0 — выводим минус и делаем оба положительными
+    if ((a < 0 && b > 0)  (a > 0 && b < 0)) {
+        std::cout << '-';
+    }
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+
+    // Выводим целую часть
+    std::cout << a / b;
+    int ost = a % b;
+
+    // Если нужны знаки после запятой — делим в столбик
+    if (digits > 0) {
+        std::cout << ',';
+        for (int i = 0; i < digits; ++i) {
+            ost *= 10;
+            std::cout << ost / b;
+            ost %= b;
+        }
+    }
+
+    std::cout << '\n';
+    return 0;
+}
