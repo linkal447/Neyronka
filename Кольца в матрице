@@ -1,0 +1,107 @@
+#include <cstdlib>   // Для std::strtol (перевод аргумента n в число)
+#include <fstream>   // Для записи в файл (std::ofstream)
+#include <iomanip>   // Для std::setw и std::left (выравнивание по левому краю)
+
+// Функция вычисляет количество цифр в положительном числе (или 0)
+int numberWidth(long long num) {
+    if (num == 0) {
+        return 1;
+    }
+    int width = 0;
+    while (num > 0) {
+        num /= 10;
+        ++width;
+    }
+    return width;
+}
+
+int main(int argc, char* argv[]) {
+    // Ожидаем 2 аргумента: число n и имя выходного файла
+    // (вместе с именем программы argv[0] получаем argc == 3)
+    if (argc != 3) {
+        return 1;
+    }
+
+    // Считываем n и проверяем корректность (по условию n <= 10000)
+    long n = std::strtol(argv[1], nullptr, 10);
+    if (n < 0 || n > 10000) {
+        return 1;
+    }
+
+    // Размер матрицы: size x size, где size = 2n + 1
+    int size = static_cast<int>(2 * n + 1);
+    int center = static_cast<int>(n);
+
+    // Используем long long, так как при n = 10000 максимальное число равно (20001)^2 ≈ 4*10^8,
+    // а long long гарантирует запас при любых расчётах
+    long long* matrix = new long long[static_cast<long long>(size) * size];
+
+    // В центре матрицы всегда стоит 1
+    matrix[static_cast<long long>(center) * size + center] = 1;
+
+    // Текущее число для заполнения (следующее после 1)
+    long long value = 2;
+
+    // Заполняем матрицу кольцами от радиуса r = 1 до r = n
+    for (int r = 1; r <= n; ++r) {
+        int top = center - r;
+        int bottom = center + r;
+        int left = center - r;
+        int right = center + r;
+
+        // 1. Верхняя сторона: слева направо (от левого верхнего угла до правого верхнего)
+        for (int j = left; j <= right; ++j) {
+            matrix[static_cast<long long>(top) * size + j] = value++;
+        }
+        // 2. Правая сторона: сверху вниз (без верхнего угла)
+        for (int i = top + 1; i <= bottom; ++i) {
+            matrix[static_cast<long long>(i) * size + right] = value++;
+        }
+        // 3. Нижняя сторона: справа налево (без правого угла)
+        for (int j = right - 1; j >= left; --j) {
+            matrix[static_cast<long long>(bottom) * size + j] = value++;
+        }
+        // 4. Левая сторона: снизу вверх (без обоих углов)
+        for (int i = bottom - 1; i >= top + 1; --i) {
+            matrix[static_cast<long long>(i) * size + left] = value++;
+        }
+    }
+
+    // Вычисляем максимальную ширину каждого столбца для выравнивания по левому краю
+    int* colWidth = new int[size];
+    for (int j = 0; j < size; ++j) {
+        colWidth[j] = 1;
+        for (int i = 0; i < size; ++i) {
+            int w = numberWidth(matrix[static_cast<long long>(i) * size + j]);
+            if (w > colWidth[j]) {
+                colWidth[j] = w;
+            }
+        }
+    }
+
+    // Открываем выходной файл
+    std::ofstream out(argv[2]);
+    if (!out.is_open()) {
+        delete[] matrix;
+        delete[] colWidth;
+        return 1;
+    }
+
+    // Выводим матрицу, выравнивая столбцы по левому краю (std::left)
+    for (int i = 0; i < size; ++i) {
+        for (int j = 0; j < size; ++j) {
+            if (j > 0) {
+                out << " ";
+            }
+            out << std::left << std::setw(colWidth[j])
+                << matrix[static_cast<long long>(i) * size + j];
+        }
+        out << "\n";
+    }
+
+    // Освобождаем выделенную память
+    delete[] matrix;
+    delete[] colWidth;
+
+    return 0;
+}
