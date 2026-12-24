@@ -1,0 +1,80 @@
+#include <fstream>   // Для записи результата в файл (std::ofstream)
+#include <iomanip>   // Для форматирования вывода (std::fixed)
+#include <iostream>  // Для ввода x1, x2, dx, eps (std::cin)
+
+// Собственная функция модуля вместо std::fabs (так как <cmath> запрещена)
+double myAbs(double x) {
+    return (x < 0.0) ? -x : x;
+}
+
+// Вычисление суммы ряда S(x) с точностью eps
+// Формула члена ряда:
+//   t_n = (-1)^n * (2n)! / ((1 - 2n) * (n!)^2 * 4^n) * x^n
+// Рекуррентный переход от t_{n-1} к t_n (для n >= 1):
+//   t_n = t_{n-1} * x * (3 - 2n) / (2n)
+// Проверка:
+//   n = 0: t_0 = 1
+//   n = 1: t_1 = 1 * x * (3 - 2) / 2 = x / 2
+//   n = 2: t_2 = (x/2) * x * (3 - 4) / 4 = -x^2 / 8
+//   n = 3: t_3 = (-x^2/8) * x * (3 - 6) / 6 = x^3 / 16
+//   n = 4: t_4 = (x^3/16) * x * (3 - 8) / 8 = -5x^4 / 128
+double taylorSeries(double x, double eps) {
+    double term = 1.0; // Нулевой член ряда t_0 = 1
+    double sum = 0.0;  // Накопленная сумма
+    int n = 1;         // Номер следующего члена ряда
+
+    // Суммируем, пока модуль очередного слагаемого >= eps
+    while (myAbs(term) >= eps) {
+        sum += term;
+        term = term * x * (3.0 - 2.0 * n) / (2.0 * n);
+        ++n;
+    }
+
+    return sum;
+}
+
+int main(int argc, char* argv[]) {
+    // Имя выходного файла передаётся как аргумент командной строки
+    if (argc != 2) {
+        return 1;
+    }
+
+    // Считываем x1, x2, dx, eps от пользователя
+    double x1 = 0.0;
+    double x2 = 0.0;
+    double dx = 0.0;
+    double eps = 0.0;
+    if (!(std::cin >> x1 >> x2 >> dx >> eps)) {
+        return 1;
+    }
+
+    // Открываем выходной файл
+    std::ofstream out(argv[1]);
+    if (!out.is_open()) {
+        return 1;
+    }
+
+    // Маленькая поправка, чтобы избежать пропуска x2 из-за погрешности double
+    double stepEps = dx * 1e-9;
+
+    for (double x = x1; x <= x2 + stepEps; x += dx) {
+        // Вывод первого столбца (x) с 2 знаками после запятой, как в примере
+        out << std::fixed;
+        out.precision(2);
+        out << x << "\t";
+
+        // Если x выходит за пределы [-1, 1], выводим NaN
+        if (x > 1.0 || x < -1.0) {
+            out << "NaN\tNaN\n";
+        } else {
+            double s = taylorSeries(x, eps);
+            double check = s * s - 1.0; // Выражение (S(x)*S(x)-1)
+
+            // Вывод второго и третьего столбцов с точностью 16 знаков после запятой
+            out.precision(16);
+            out << s << "\t" << check << "\n";
+        }
+    }
+
+    return 0;
+}
