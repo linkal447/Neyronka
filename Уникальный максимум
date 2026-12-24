@@ -1,0 +1,68 @@
+ #include <fstream>   // Для чтения матрицы из файла (std::ifstream)
+#include <iostream>  // Для вывода ответа на экран (std::cout)
+
+int main(int argc, char* argv[]) {
+    // Ожидаем 1 аргумент командной строки — имя файла с матрицей
+    if (argc != 2) {
+        return 1;
+    }
+
+    // Открываем файл
+    std::ifstream in(argv[1]);
+    if (!in.is_open()) {
+        return 1;
+    }
+
+    // Читаем количество строк и столбцов
+    int rows = 0;
+    int cols = 0;
+    if (!(in >> rows >> cols)  rows <= 0  cols <= 0) {
+        std::cout << "empty\n";
+        return 0;
+    }
+
+    // Считываем все элементы матрицы в один динамический массив
+    int total = rows * cols;
+    int* arr = new int[total];
+    for (int i = 0; i < total; ++i) {
+        if (!(in >> arr[i])) {
+            delete[] arr;
+            return 1;
+        }
+    }
+    in.close();
+
+    // Ищем максимальный элемент среди тех, которые встречаются ровно 1 раз
+    bool found = false;
+    int maxUnique = 0;
+
+    for (int i = 0; i < total; ++i) {
+        int count = 0;
+        // Считаем, сколько раз arr[i] встречается во всём массиве
+        for (int j = 0; j < total; ++j) {
+            if (arr[j] == arr[i]) {
+                ++count;
+            }
+        }
+
+        // Если элемент уникален (count == 1)
+        if (count == 1) {
+            // Если это первый найденный уникальный элемент или он больше текущего максимума
+            if (!found || arr[i] > maxUnique) {
+                maxUnique = arr[i];
+                found = true;
+            }
+        }
+    }
+
+    // Выводим результат
+    if (found) {
+        std::cout << maxUnique << '\n';
+    } else {
+        std::cout << "empty\n";
+    }
+
+    // Освобождаем память
+    delete[] arr;
+    return 0;
+}
